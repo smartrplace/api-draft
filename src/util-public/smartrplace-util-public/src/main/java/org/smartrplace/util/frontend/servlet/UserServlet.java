@@ -240,6 +240,9 @@ public class UserServlet extends HttpServlet {
 	public UserServlet(ApplicationManagerPlus appManPlus) {
 		this(null, appManPlus);
 	}
+	public ApplicationManagerPlus getAppManPlus() {
+		return appManPlus;
+	}
 	public UserServlet() {
 		this(null, null);
 	}

@@ -1,5 +1,6 @@
 package org.ogema.util.controllerprovider;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -34,27 +35,37 @@ public class GenericControllerProvider<C> {
 		this.acceptedClassNames = acceptedClassNames;
 	}
 
-	/** Call this method as soon as controller as been set up by the providing application*/
+	/** Call this method as soon as controller as been set up by the providing application.<br>
+	 * The extension providers are called outside of the lock: they usually perform their complete
+	 * initialization in setController (e.g. building a WidgetApp). Holding the lock meanwhile blocks
+	 * {@link #addExtProvider(GenericExtensionProvider)}, which is called by SCR while holding its own locks,
+	 * and may cause a deadlock. Each provider is still called exactly once: either here or in addExtProvider.
+	 */
 	public void setController(C controller) {
+		final List<GenericExtensionProvider<C>> toCall;
 		synchronized (extProvidersOpen) {
 			this.controller = controller;
-			for(GenericExtensionProvider<C> p: extProvidersOpen.values()) {
-				p.setController(controller);
-				System.out.println("SetController done for "+p.getClass());
-			}
+			toCall = new ArrayList<>(extProvidersOpen.values());
 			extProvidersOpen.clear();
+		}
+		for(GenericExtensionProvider<C> p: toCall) {
+			p.setController(controller);
+			System.out.println("SetController done for "+p.getClass());
 		}
 	}
 	
 	public void addExtProvider(GenericExtensionProvider<C> provider) {
 		if(!acceptedClassNames.contains(provider.getClass().getName()))
     		return;
+		final C controllerToSet;
 		synchronized (extProvidersOpen) {
-	    	if(controller != null) {
-	    		provider.setController(controller);
-	    	} else
+			controllerToSet = controller;
+	    	if(controllerToSet == null)
 	        	extProvidersOpen.put(provider.getClass().getName(), provider);
 		}
+		//see setController why this is called outside of the lock
+		if(controllerToSet != null)
+			provider.setController(controllerToSet);
     }
     public void removeExtProvider(GenericExtensionProvider<C> provider) {
     	extProvidersOpen.remove(provider.getClass().getName());

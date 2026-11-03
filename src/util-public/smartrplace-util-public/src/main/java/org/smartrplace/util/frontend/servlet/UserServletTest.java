@@ -10,6 +10,7 @@ import javax.servlet.http.HttpServletResponse;
 import org.ogema.accesscontrol.RestAccess;
 import org.ogema.accesscontrol.RestAccess.LoginViaNaturalUserChecker;
 import org.ogema.core.model.ResourceList;
+import org.ogema.core.resourcemanager.ResourceAccess;
 import org.ogema.model.user.NaturalPerson;
 import org.smartrplace.widget.extensions.GUIUtilHelper;
 
@@ -33,10 +34,31 @@ public abstract class UserServletTest extends HttpServlet {
 		return "org.smartrplace.apps.heatcontrol.servlet.istestinstance";
 	}
 
+	public static final String MOBILE_LOGIN_PROPERTY = "org.ogema.impl.security.mobileloginvianaturaluser";
+	public static final String USER_DATA_PATH = "userAdminData/userData";
+
 	/**
-	 * Set this from external to enable checking for users allowing mobile access
+	 * Set this from external to enable checking for users allowing mobile access. Use
+	 * {@link #getUserData(ResourceAccess)} for reading, which also reads the resource if it has not been
+	 * set yet.
 	 */
-	public static ResourceList<NaturalPerson> userData = null;
+	public static volatile ResourceList<NaturalPerson> userData = null;
+
+	/** Get {@link #userData}. If it is not set yet and {@value #MOBILE_LOGIN_PROPERTY} is true, it is read
+	 * from {@value #USER_DATA_PATH}. So it does not depend on the initialization via InitUtil#registerGenericMonitoringServlet,
+	 * which is only performed when the SRCMon controller is available.
+	 * @param resAcc may be null, then only the field is returned
+	 * @return null if mobile login via natural user is not active or the resource does not exist (yet)
+	 */
+	public static ResourceList<NaturalPerson> getUserData(ResourceAccess resAcc) {
+		ResourceList<NaturalPerson> result = userData;
+		if(result == null && resAcc != null && Boolean.getBoolean(MOBILE_LOGIN_PROPERTY)) {
+			result = resAcc.getResource(USER_DATA_PATH);
+			if(result != null)
+				userData = result;
+		}
+		return result;
+	}
 
 //	private static final Logger logger = LoggerFactory.getLogger(RecordedDataServlet.class);
 	private static final long serialVersionUID = 1L;
@@ -228,6 +250,9 @@ public abstract class UserServletTest extends HttpServlet {
 		}
 		try {
 			final String userName;
+			UserServlet userServlet = getUserServlet();
+			final ResourceList<NaturalPerson> userData = getUserData(
+					(userServlet != null && userServlet.getAppManPlus() != null) ? userServlet.getAppManPlus().getResourceAccess() : null);
 			if (userData != null) {
 				userName = restAcc.authenticateToUser(req, resp, false, new LoginViaNaturalUserChecker() {
 
