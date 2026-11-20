@@ -1415,6 +1415,13 @@ public abstract class DeviceTableRaw<T, R extends Resource> extends ObjectGUITab
 			result += " "+String.format("%02d", hourOfDay+1)+":00";
 		} return result;
 	}
+	public static int getDecalcWeek(String wstr) {
+		for(int i=0; i<weekOfMonthStr.length; i++) {
+			if(wstr.contains(weekOfMonthStr[i]))
+				return i;
+		}
+		return -1;
+	}
 	
 	public static long getNextDecalcTime(Thermostat device, long now) {
 		StringResource res = device.valve().getSubResource("DECALCIFICATION_FEEDBACK", StringResource.class);
