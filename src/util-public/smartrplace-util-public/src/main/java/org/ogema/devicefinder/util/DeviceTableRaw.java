@@ -1097,7 +1097,7 @@ public abstract class DeviceTableRaw<T, R extends Resource> extends ObjectGUITab
 	public static boolean isLoraDevice(PhysicalElement device) {
 		if(device.getLocation().contains("chirpstack") || device.getLocation().contains("lorawan"))
 			return true;
-		return ResourceHelper.getSubResource(device, "loraNwkSKey", StringResource.class) != null;
+		return ResourceHelper.getSubResourceIfExisting(device, "loraNwkSKey", StringResource.class) != null;
 	}
 
 	/** Get the resource holding the LoRaWAN status values (rssiGateway, signalToNoiseRatio, spreadingFactor,
