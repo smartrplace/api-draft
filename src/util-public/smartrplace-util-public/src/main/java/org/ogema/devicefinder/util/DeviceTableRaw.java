@@ -253,8 +253,8 @@ public abstract class DeviceTableRaw<T, R extends Resource> extends ObjectGUITab
 		if(deviceProtectedMode.getValue() >= 3) {
 			//roomSelector =  vh.referenceDropdownFixedChoice(columnName, id, deviceRoom, row, roomsToSet, 3);
 			roomSelector = vh.stringLabel(columnName, id,
-					ResourceUtils.getHumanReadableShortName(deviceRoom)+
-					" by SIA("+(deviceProtectedMode.getValue()-2)+")", row);
+					ResourceUtils.getHumanReadableShortName(deviceRoom), row); //+
+					//" by SIA("+(deviceProtectedMode.getValue()-2)+")", row);
 		} else
 			roomSelector =  vh.referenceDropdownFixedChoice(columnName, id, deviceRoom, row, roomsToSet, 3);
 		if (roomSelector != null)
