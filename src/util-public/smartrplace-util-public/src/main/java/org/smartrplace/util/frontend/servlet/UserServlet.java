@@ -1268,14 +1268,16 @@ System.out.println("SUFIBSD");
 	}
 	
 	public static void logDeviceReport(PhysicalElement device, String message, int exceptionCode) {
-		IllegalStateException etest = new IllegalStateException("exceptionCode:"+exceptionCode);
-		if(Boolean.getBoolean("org.smartrplace.util.frontend.servlet.servererrorstoconsole")) {
-			System.out.println(message);
-			UserServlet.logger.warn("Device "+device.getLocation()+" report with exception code: "+exceptionCode+" ::"+message, etest);
+		if(exceptionCode == 0) {
+			//code 0 reports an OK status that resets the notification, so it shall not be logged as warning/exception
+			UserServlet.logger.info("Device "+device.getLocation()+" report OK (code 0) ::"+message);
 		} else {
+			IllegalStateException etest = new IllegalStateException("exceptionCode:"+exceptionCode);
+			if(Boolean.getBoolean("org.smartrplace.util.frontend.servlet.servererrorstoconsole"))
+				System.out.println(message);
 			UserServlet.logger.warn("Device "+device.getLocation()+" report with exception code: "+exceptionCode+" ::"+message, etest);
 		}
-		
+
 		IntegerResource logFileCheckNot = device.getSubResource(DEVICE_LOGFILECHECK_RESNAME, IntegerResource.class);
 		ValueResourceHelper.setCreate(
 				logFileCheckNot, exceptionCode);		
