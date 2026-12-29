@@ -1407,10 +1407,11 @@ public abstract class DeviceTableRaw<T, R extends Resource> extends ObjectGUITab
 		else if(inHourTime <= 30*TimeProcUtil.MINUTE_MILLIS)
 			result += " "+String.format("%02d", hourOfDay)+":30";
 		else if(hourOfDay == 23) {
+			//after 23:30 the next full half hour is 00:00 of the next day
 			dayOfWeekIdx++;
 			if(dayOfWeekIdx > 6)
 				dayOfWeekIdx = 0;
-			result = dayOfWeekStr[(int) dayOfWeekIdx]+" "+String.format("%02d", hourOfDay)+":30";
+			result = dayOfWeekStr[(int) dayOfWeekIdx]+" 00:00";
 		} else {
 			result += " "+String.format("%02d", hourOfDay+1)+":00";
 		} return result;
@@ -1478,6 +1479,8 @@ public abstract class DeviceTableRaw<T, R extends Resource> extends ObjectGUITab
 	public static long getNextDecalcTime(long timeInWeek, long now) {
 		if(timeInWeek < 0)
 			return 0;
+		if(timeInWeek >= WEEK_MILLIS)
+			return getNextMonthlyDecalcTime(timeInWeek, now);
 		long nowStartOfWeek = AbsoluteTimeHelper.getIntervalStart(now, AbsoluteTiming.WEEK);
 		long result = nowStartOfWeek + timeInWeek;
 		if(result <= now)
@@ -1486,8 +1489,57 @@ public abstract class DeviceTableRaw<T, R extends Resource> extends ObjectGUITab
 			return result;
 	}
 	
+	/** Next decalcification for a monthly value of {@link #getDecalcTimeInWeek(String)}*/
+	public static long getNextMonthlyDecalcTime(long timeInWeekMonthly, long now) {
+		int weekIdx = (int) (timeInWeekMonthly / WEEK_MILLIS) - 1;
+		long timeInWeek = timeInWeekMonthly % WEEK_MILLIS;
+		long monthStart = AbsoluteTimeHelper.getIntervalStart(now, AbsoluteTiming.MONTH);
+		long result = getMonthlyDecalcTime(monthStart, timeInWeek, weekIdx);
+		if(result > now)
+			return result;
+		long nextMonthStart = AbsoluteTimeHelper.getIntervalStart(monthStart+35*TimeProcUtil.DAY_MILLIS, AbsoluteTiming.MONTH);
+		return getMonthlyDecalcTime(nextMonthStart, timeInWeek, weekIdx);
+	}
+	
+	/** Decalcification time in the month starting at monthStart. weekIdx 0..3: FIRST_WEEK..FOURTH_WEEK, i.e. the weekday
+	 * within day 1-7, 8-14, ... of the month; 4 (LAST_WEEK): the last such weekday of the month*/
+	public static long getMonthlyDecalcTime(long monthStart, long timeInWeek, int weekIdx) {
+		long dayOfWeekIdx = timeInWeek / TimeProcUtil.DAY_MILLIS;
+		long inDayTime = timeInWeek % TimeProcUtil.DAY_MILLIS;
+		long firstDay;
+		if(weekIdx >= 4) {
+			long nextMonthStart = AbsoluteTimeHelper.getIntervalStart(monthStart+35*TimeProcUtil.DAY_MILLIS, AbsoluteTiming.MONTH);
+			firstDay = AbsoluteTimeHelper.getIntervalStart(nextMonthStart - 7*TimeProcUtil.DAY_MILLIS + 12*TimeProcUtil.HOUR_MILLIS, AbsoluteTiming.DAY);
+		} else
+			firstDay = AbsoluteTimeHelper.getIntervalStart(monthStart + weekIdx*7*TimeProcUtil.DAY_MILLIS + 12*TimeProcUtil.HOUR_MILLIS, AbsoluteTiming.DAY);
+		for(int i=0; i<7; i++) {
+			long day = AbsoluteTimeHelper.getIntervalStart(firstDay + i*TimeProcUtil.DAY_MILLIS + 12*TimeProcUtil.HOUR_MILLIS, AbsoluteTiming.DAY);
+			long weekStart = AbsoluteTimeHelper.getIntervalStart(day, AbsoluteTiming.WEEK);
+			long dayIdx = Math.round((double)(day - weekStart) / TimeProcUtil.DAY_MILLIS);
+			if(dayIdx == dayOfWeekIdx)
+				return day + inDayTime;
+		}
+		return -1;
+	}
+	
+	public static final long WEEK_MILLIS = 7*TimeProcUtil.DAY_MILLIS;
+	
+	/** Time of the decalcification setting relative to the start of the week (Monday 00:00).<br>
+	 * For a monthly setting (LoRaWAN, e.g. "SUNDAY 11:00 FIRST_WEEK", see {@link #getDecalcString(long, boolean)})
+	 * the result is timeInWeek + (weekOfMonthIdx+1)*{@link #WEEK_MILLIS}, so every value of at least one week
+	 * is a monthly setting, see {@link #getNextDecalcTime(long, long)}.
+	 * @return -1 if the String cannot be parsed*/
 	public static long getDecalcTimeInWeek(String deCalcString) {
-		String[] daySplit = deCalcString.split("\\s+");
+		String[] daySplit = deCalcString.trim().split("\\s+");
+		if(daySplit.length == 3) {
+			int weekIdx = getDecalcWeek(daySplit[2]);
+			if(weekIdx < 0)
+				return -1;
+			long timeInWeek = getDecalcTimeInWeek(daySplit[0]+" "+daySplit[1]);
+			if(timeInWeek < 0)
+				return -1;
+			return timeInWeek + (weekIdx+1)*WEEK_MILLIS;
+		}
 		if(daySplit.length != 2)
 			return -1;
 		int dayOfWeekIdx = 0;
