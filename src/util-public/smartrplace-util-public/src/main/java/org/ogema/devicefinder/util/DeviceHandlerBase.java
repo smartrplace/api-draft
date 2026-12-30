@@ -76,6 +76,10 @@ public abstract class DeviceHandlerBase<T extends PhysicalElement> implements De
 	public static final String REQUEST_DECALC_AFTER_RESNAME = "requestDecalcAfter";
 	public static final String LAST_DECALC_CALCULATED_RESNAME = "lastDecalc";
 	public static final String LAST_DECALC_CALCULATED_VESONLY_RESNAME = "lastDecalcVESOnly";
+	/** Decalcification time as FloatResource (de-facto int is written). Negative if decalc-feedback is received, which does not
+	 * match the control request (happens quite often according to KI, probably because a new control is not confirmed when the feedback is delivered from driver).
+	 * Absolute value usually is the same as IntegerResource DECALC_INT_FEEDBACK, which is written by HM driver and only used as backup / for charts. 
+	 */
 	public static final String DECALC_FEEDBACK_RESNAME = "DECALC_FEEDBACK_EFFECTIVE";
 	public static final String MAX_NORMAL_TEMPERATURE_RESNAME = "maxNormalTemperature";
 	
