@@ -130,8 +130,9 @@ public abstract class SensorData {
 					return true;
 				}
 			}
-			if(valueFeedbackPending != null && ValueResourceHelper.isAlmostEqual(valueFeedbackPending, fbReceived)) {
-				ctrl.log.debug("known as fBPending : "+valueFeedbackPending);
+			final Float pending = valueFeedbackPending; //read once, may be reset by another thread
+			if(pending != null && ValueResourceHelper.isAlmostEqual(pending, fbReceived)) {
+				ctrl.log.debug("known as fBPending : "+pending);
 				return true;
 			}
 		}

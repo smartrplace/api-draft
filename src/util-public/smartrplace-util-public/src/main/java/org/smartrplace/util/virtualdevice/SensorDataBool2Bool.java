@@ -37,7 +37,8 @@ public class SensorDataBool2Bool extends SensorData {
 			public void resourceChanged(BooleanResource resource) {
 				if(ccu() != null) {
 					boolean newVal = setpoint.getValue();
-					if((valueFeedbackPending != null) && ((valueFeedbackPending > 0.5f) != newVal)) {
+					final Float pending = valueFeedbackPending; //read once, may be reset by another thread
+					if((pending != null) && ((pending > 0.5f) != newVal)) {
 						//request from different source => we do not check for feedback
 						valueFeedbackPending = null;
 					}
@@ -54,7 +55,8 @@ if(Boolean.getBoolean("org.smartrplace.util.virtualdevice.setpointControlManager
 			public void resourceChanged(BooleanResource resource) {
 				if(valueFeedbackPending != null) {
 					float valFb = feedback.getValue()?1.0f:0.0f;
-					if(valFb == valueFeedbackPending) {
+					final Float pending = valueFeedbackPending; //read once, may be reset by another thread
+					if((pending != null) && (valFb == pending)) {
 						valueFeedbackPending = null;
 						reportFbConfirmed(valFb);
 					}

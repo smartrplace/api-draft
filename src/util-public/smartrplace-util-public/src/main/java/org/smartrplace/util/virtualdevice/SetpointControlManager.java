@@ -383,7 +383,9 @@ public abstract class SetpointControlManager<T extends ValueResource> {
 				}
 			}
 						
-			if(sens.valueFeedbackPending == null || (sens.valueFeedbackPending != setpoint)) {
+			//read once: the setpoint listener (other app thread) may reset valueFeedbackPending after the write above
+			final Float prevFeedbackPending = sens.valueFeedbackPending;
+			if(prevFeedbackPending == null || (prevFeedbackPending != setpoint)) {
 				sens.valuePendingSince = now;
 				sens.maxDC = maxDC;
 				if(isOverload)
@@ -410,8 +412,9 @@ public abstract class SetpointControlManager<T extends ValueResource> {
 				sens.ccu().priorityDropCount++;
 			}
 
-			if(sens.valueFeedbackPending != null) {
-				if(sens.valueFeedbackPending == setpoint) {
+			final Float feedbackPending = sens.valueFeedbackPending; //read once, may be reset by another thread
+			if(feedbackPending != null) {
+				if(feedbackPending == setpoint) {
 					//we stay in feedback mode
 					return false;
 				} else

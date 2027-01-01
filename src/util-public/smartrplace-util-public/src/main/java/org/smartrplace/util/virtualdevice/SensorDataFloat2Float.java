@@ -37,7 +37,8 @@ public class SensorDataFloat2Float extends SensorData {
 			public void resourceChanged(FloatResource resource) {
 				if(ccu() != null) {
 					Float newVal = setpoint.getValue();
-					if((valueFeedbackPending != null) && ((valueFeedbackPending) != newVal)) {
+					final Float pending = valueFeedbackPending; //read once, may be reset by another thread
+					if((pending != null) && (pending != newVal)) {
 						//request from different source => we do not check for feedback
 						valueFeedbackPending = null;
 					}
@@ -54,7 +55,8 @@ public class SensorDataFloat2Float extends SensorData {
 			public void resourceChanged(FloatResource resource) {
 				if(valueFeedbackPending != null) {
 					float valFb = feedback.getValue();
-					if(valFb == valueFeedbackPending) {
+					final Float pending = valueFeedbackPending; //read once, may be reset by another thread
+					if((pending != null) && (valFb == pending)) {
 						valueFeedbackPending = null;
 						reportFbConfirmed(valFb);
 					}
